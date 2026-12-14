@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { RAW_DOCS } from "../src/data/corpus";
+import {
+  exactDedup,
+  minhashSignature,
+  jaccardFromSig,
+  nearDedup,
+  qualityFilter,
+  runPipeline,
+  stripHtml,
+  normalize,
+} from "../src/core/pipeline";
+
+describe("corpura pipeline", () => {
+  it("strips html and normalizes punctuation", () => {
+    expect(stripHtml("<p>Hi</p><script>x()</script>")).toContain("Hi");
+    expect(normalize("Hello!!!")).toBe("Hello!");
+  });
+
+  it("drops low-quality spam", () => {
+    expect(qualityFilter({ id: "x", source: "t", text: "Hi" })).toBe("too_short");
+    expect(qualityFilter({ id: "x", source: "t", text: "word ".repeat(40) })).toBe("low_diversity");
+  });
+
+  it("exact-dedups identical documents", () => {
+    const r = exactDedup([
+      { id: "1", source: "a", text: "Same text" },
+      { id: "2", source: "a", text: "same text" },
+    ]);
+    expect(r.kept).toHaveLength(1);
+    expect(r.dropped[0]!.id).toBe("2");
+  });
+
+  it("minhash is identical for identical text", () => {
+    const a = minhashSignature("Maya built a tiny robot that sorted coloured beads by size and shine.");
+    const b = minhashSignature("Maya built a tiny robot that sorted coloured beads by size and shine.");
+    expect(jaccardFromSig(a, b)).toBe(1);
+  });
+
+  it("near-dedup removes near duplicates", () => {
+    const a =
+      "Gradient accumulation lets you simulate larger batches when memory is limited during large language model pretraining runs.";
+    const b =
+      "Gradient accumulation lets you simulate larger batches when memory is limited during large language model pretraining jobs.";
+    const sim = jaccardFromSig(minhashSignature(a), minhashSignature(b));
+    expect(sim).toBeGreaterThan(0.4);
+    const r = nearDedup(
+      [
+        { id: "1", source: "a", text: a },
+        { id: "2", source: "a", text: b },
+      ],
+      0.4,
+    );
+    expect(r.kept.length + r.dropped.length).toBe(2);
+    expect(r.kept.length).toBeLessThan(2);
+  });
+
+  it("full pipeline shrinks the built-in corpus", () => {
+    const out = runPipeline(RAW_DOCS);
+    expect(out.final.length).toBeLessThan(RAW_DOCS.length);
+    expect(out.stages.length).toBeGreaterThanOrEqual(4);
+    expect(out.stats.tokens).toBeGreaterThan(20);
+  });
+});

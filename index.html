@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta
+      name="description"
+      content="Corpura — interactive LLM pretraining corpus lab: cleaning, quality filters, exact and MinHash near-dedup, script stats and n-gram contamination."
+    />
+    <meta name="theme-color" content="#05070f" />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <title>Corpura · Corpus Pipeline Lab</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="brand">
+        <img src="./favicon.svg" alt="" class="logo" width="34" height="34" />
+        <div>
+          <div class="brand-name">CORPURA</div>
+          <div class="brand-sub" data-i18n="tagline">Corpus Pipeline Lab</div>
+        </div>
+      </div>
+      <div class="status-pill" id="status">ready</div>
+      <div class="top-actions">
+        <a class="btn ghost" href="https://github.com/ziyiyang2000/corpura" target="_blank" rel="noopener"
+          >GitHub</a
+        >
+        <button id="lang" class="btn ghost">中文</button>
+      </div>
+    </header>
+    <main>
+      <div class="grid two">
+        <section class="card">
+          <div class="card-head"><h2 data-i18n="raw">Raw sample corpus</h2></div>
+          <p class="hint" data-i18n="rawHint">
+            Built-in original snippets (not scraped books). Duplicates, HTML, spam and a holdout line are
+            included on purpose.
+          </p>
+          <pre id="raw" class="code"></pre>
+          <button id="run" class="btn primary" data-i18n="run">Run pipeline</button>
+        </section>
+        <section class="card">
+          <div class="card-head"><h2 data-i18n="stats">Corpus stats</h2></div>
+          <div id="stats" class="stats"></div>
+          <h3 data-i18n="contam">N-gram contamination</h3>
+          <p class="hint" id="contam"></p>
+          <canvas id="funnel" width="520" height="220"></canvas>
+        </section>
+      </div>
+      <section class="card" style="margin-top: 14px">
+        <div class="card-head"><h2 data-i18n="stages">Pipeline stages</h2></div>
+        <div id="stages" class="stages"></div>
+      </section>
+      <section class="card" style="margin-top: 14px">
+        <div class="card-head"><h2 data-i18n="final">Final kept documents</h2></div>
+        <pre id="final" class="code"></pre>
+      </section>
+    </main>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
