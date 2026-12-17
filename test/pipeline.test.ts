@@ -17,6 +17,12 @@ describe("corpura pipeline", () => {
     expect(normalize("Hello!!!")).toBe("Hello!");
   });
 
+  it("decodes HTML entities once, with &amp; last", () => {
+    expect(stripHtml("Tom &amp; Jerry")).toBe("Tom & Jerry");
+    expect(stripHtml("&amp;lt;tag&amp;gt;")).toBe("&lt;tag&gt;");
+    expect(stripHtml("say &quot;hi&quot; &amp; &#39;bye&#39;")).toBe(`say "hi" & 'bye'`);
+  });
+
   it("drops low-quality spam", () => {
     expect(qualityFilter({ id: "x", source: "t", text: "Hi" })).toBe("too_short");
     expect(qualityFilter({ id: "x", source: "t", text: "word ".repeat(40) })).toBe("low_diversity");
