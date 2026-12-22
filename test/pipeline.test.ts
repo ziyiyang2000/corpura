@@ -68,3 +68,19 @@ describe("corpura pipeline", () => {
     expect(out.stats.tokens).toBeGreaterThan(20);
   });
 });
+
+describe("corpus units and contamination", () => {
+  it("counts each CJK character as a unit so Chinese documents are not dropped", () => {
+    const zh = "成都的夜晚很安静，河对面的灯火像一条金色的河。";
+    expect(qualityFilter({ id: "z", source: "zh", text: zh })).toBeNull();
+    const out = runPipeline(RAW_DOCS);
+    expect(out.final.some((d) => d.id === "d1")).toBe(true);
+    expect(out.stages.find((s) => s.name === "exact_dedup")!.dropped.some((d) => d.id === "d2")).toBe(true);
+  });
+
+  it("ignores punctuation when matching holdout n-grams", () => {
+    const out = runPipeline(RAW_DOCS);
+    expect(out.contamination.overlap).toBeGreaterThan(0);
+    expect(out.contamination.examples).toContain("checks zebra quartz");
+  });
+});

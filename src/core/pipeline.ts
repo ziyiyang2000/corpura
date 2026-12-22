@@ -39,10 +39,32 @@ export function normalize(text: string): string {
     .trim();
 }
 
+/**
+ * Split text into word-like units. Whitespace separates Latin words, and each
+ * CJK character is its own unit because Chinese text is not written with spaces.
+ */
+export function textUnits(text: string): string[] {
+  const out: string[] = [];
+  for (const part of text.split(/\s+/)) {
+    let buf = "";
+    for (const ch of part) {
+      if (/[\u4e00-\u9fff]/.test(ch)) {
+        if (buf) out.push(buf);
+        buf = "";
+        out.push(ch);
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf) out.push(buf);
+  }
+  return out;
+}
+
 export function qualityFilter(doc: Doc): string | null {
   const t = doc.text;
   if (t.length < 20) return "too_short";
-  const words = t.split(/\s+/).filter(Boolean);
+  const words = textUnits(t);
   if (words.length < 4) return "too_few_words";
   const uniq = new Set(words.map((w) => w.toLowerCase()));
   if (uniq.size / words.length < 0.2) return "low_diversity";
@@ -152,11 +174,14 @@ export function scriptStats(text: string): { latin: number; cjk: number; digit: 
 }
 
 export function simpleTokenCount(text: string): number {
-  return text.split(/\s+/).filter(Boolean).length;
+  return textUnits(text).length;
 }
 
 export function ngrams(text: string, n: number): Set<string> {
-  const toks = text.toLowerCase().split(/\s+/).filter(Boolean);
+  // Drop punctuation so "quartz." and "quartz" count as the same token.
+  const toks = textUnits(text.toLowerCase())
+    .map((w) => w.replace(/^[^a-z0-9\u4e00-\u9fff]+|[^a-z0-9\u4e00-\u9fff]+$/g, ""))
+    .filter(Boolean);
   const out = new Set<string>();
   for (let i = 0; i <= toks.length - n; i++) out.add(toks.slice(i, i + n).join(" "));
   return out;

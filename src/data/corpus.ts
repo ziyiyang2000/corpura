@@ -35,7 +35,7 @@ export const RAW_DOCS: Doc[] = [
   {
     id: "g2",
     source: "train-leak",
-    text: "A longer paragraph mentions zebra quartz near the end for overlap.",
+    text: "A longer paragraph repeats the contamination checks zebra quartz phrase near the end.",
   },
   { id: "h1", source: "short", text: "Hi" },
   {
