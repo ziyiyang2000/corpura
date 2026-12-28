@@ -90,10 +90,26 @@ export function exactDedup(docs: Doc[]): StageResult {
 }
 
 function shingles(text: string, n = 5): Set<string> {
-  const toks = text
+  // Split CJK runs into single characters: Chinese is written without spaces,
+  // so otherwise a whole clause is one token and two Chinese documents that
+  // differ by one character share no shingles at all.
+  const toks: string[] = [];
+  for (const part of text
     .toLowerCase()
     .split(/[^a-z0-9\u4e00-\u9fff]+/)
-    .filter(Boolean);
+    .filter(Boolean)) {
+    let buf = "";
+    for (const ch of part) {
+      if (/[\u4e00-\u9fff]/.test(ch)) {
+        if (buf) toks.push(buf);
+        buf = "";
+        toks.push(ch);
+      } else {
+        buf += ch;
+      }
+    }
+    if (buf) toks.push(buf);
+  }
   const out = new Set<string>();
   if (toks.length < n) {
     out.add(toks.join(" "));

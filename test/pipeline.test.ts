@@ -84,3 +84,13 @@ describe("corpus units and contamination", () => {
     expect(out.contamination.examples).toContain("checks zebra quartz");
   });
 });
+
+describe("near-dedup shingles for Chinese", () => {
+  it("splits CJK text into character shingles so near-duplicate Chinese documents are similar", () => {
+    const a = "成都的夜晚很安静，河对面的灯火像一条金色的河。";
+    const b = "成都的夜晚很安静，河对面的灯火像一条银色的河。";
+    const unrelated = "今天股市大涨，投资者情绪明显好转，成交量放大。";
+    expect(jaccardFromSig(minhashSignature(a), minhashSignature(b))).toBeGreaterThan(0.3);
+    expect(jaccardFromSig(minhashSignature(a), minhashSignature(unrelated))).toBeLessThan(0.1);
+  });
+});
