@@ -25,7 +25,7 @@
 - **Quality filters** — drop ultra-short, low-diversity and URL-spam snippets.
 - **Exact + near dedup** — casefolded exact match, then MinHash over 5-gram shingles.
 - **Stats** — document/token counts and latin/CJK script tallies.
-- **Contamination check** — 3-gram overlap against a holdout line.
+- **Contamination check** — 3-gram overlap against a holdout line. Training and holdout documents are deduplicated separately, so duplicates across the two splits remain visible to this check. The check reports overlap; it does not remove overlapping documents.
 - **Bilingual UI**, zero runtime dependencies, GitHub Pages via CI.
 
 ## Develop

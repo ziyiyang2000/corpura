@@ -94,3 +94,63 @@ describe("near-dedup shingles for Chinese", () => {
     expect(jaccardFromSig(minhashSignature(a), minhashSignature(unrelated))).toBeLessThan(0.1);
   });
 });
+
+describe("contamination across training and holdout splits", () => {
+  const text = "Holdout sentence used only for contamination checks beside the quiet river.";
+  const train = { id: "t1", source: "train", text };
+  const holdout = { id: "h1", source: "eval-holdout", text };
+  const other = {
+    id: "t2",
+    source: "train",
+    text: "Another unrelated document explains how gradients update neural network weights.",
+  };
+
+  it("reports exact overlap regardless of which split appears first", () => {
+    for (const input of [
+      [train, holdout, other],
+      [holdout, train, other],
+    ]) {
+      const out = runPipeline(input);
+      expect(out.final.map((d) => d.id)).toEqual(input.map((d) => d.id));
+      expect(out.contamination.overlap).toBe(1);
+    }
+  });
+
+  it("keeps a near-duplicate holdout document so its overlap is reported", () => {
+    const base =
+      "Gradient accumulation lets you simulate larger batches when memory is limited during large language model pretraining runs.";
+    const changed = base.replace(".", "!");
+    const out = runPipeline([
+      { id: "n1", source: "train", text: base },
+      { id: "nh", source: "eval-holdout", text: changed },
+      { ...other },
+      { id: "n2", source: "train", text: changed },
+    ]);
+    expect(out.final.map((d) => d.id)).toEqual(["n1", "nh", "t2"]);
+    expect(out.stages.find((s) => s.name === "near_dedup")!.dropped).toEqual([
+      { id: "n2", reason: "near_dup_of_n1" },
+    ]);
+    expect(out.contamination.overlap).toBe(1);
+  });
+
+  it("still removes duplicates within each split", () => {
+    const out = runPipeline([
+      train,
+      holdout,
+      { ...train, id: "t3" },
+      other,
+      { ...holdout, id: "h2" },
+      { ...other, id: "t4" },
+    ]);
+    expect(out.stages.find((s) => s.name === "exact_dedup")!.dropped).toEqual([
+      { id: "t3", reason: "exact_dup_of_t1" },
+      { id: "h2", reason: "exact_dup_of_h1" },
+      { id: "t4", reason: "exact_dup_of_t2" },
+    ]);
+  });
+
+  it("does not compare holdout documents against themselves when no training data remains", () => {
+    const out = runPipeline([holdout]);
+    expect(out.contamination).toEqual({ overlap: 0, examples: [] });
+  });
+});

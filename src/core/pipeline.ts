@@ -174,6 +174,33 @@ export function nearDedup(docs: Doc[], threshold = 0.8): StageResult {
   };
 }
 
+/**
+ * Deduplicate training and evaluation documents separately. A duplicate across
+ * the two splits must not remove the holdout or hide the overlap: the
+ * contamination check reports overlap between the retained splits.
+ */
+function dedupBySplit(docs: Doc[], dedup: (split: Doc[]) => StageResult): StageResult {
+  const train = dedup(docs.filter((d) => d.source !== "eval-holdout"));
+  const holdout = dedup(docs.filter((d) => d.source === "eval-holdout"));
+  const kept = new Set<Doc>([...train.kept, ...holdout.kept]);
+  const dropped = new Map<Doc, StageResult["dropped"][number]>();
+  for (const [split, result] of [
+    [docs.filter((d) => d.source !== "eval-holdout"), train],
+    [docs.filter((d) => d.source === "eval-holdout"), holdout],
+  ] as const) {
+    let j = 0;
+    for (const d of split) {
+      if (!kept.has(d)) dropped.set(d, result.dropped[j++]!);
+    }
+  }
+  return {
+    name: train.name,
+    kept: docs.filter((d) => kept.has(d)),
+    dropped: docs.filter((d) => !kept.has(d)).map((d) => dropped.get(d)!),
+    notes: [...train.notes, "training and holdout deduplicated separately"],
+  };
+}
+
 export function scriptStats(text: string): { latin: number; cjk: number; digit: number; other: number } {
   let latin = 0,
     cjk = 0,
@@ -262,18 +289,18 @@ export function runPipeline(raw: Doc[]): {
   });
   cur = qKept;
 
-  const exact = exactDedup(cur);
+  const exact = dedupBySplit(cur, exactDedup);
   stages.push(exact);
   cur = exact.kept;
 
-  const near = nearDedup(cur, 0.8);
+  const near = dedupBySplit(cur, (split) => nearDedup(split, 0.8));
   stages.push(near);
   cur = near.kept;
 
   const holdout = cur.filter((d) => d.source === "eval-holdout");
   const train = cur.filter((d) => d.source !== "eval-holdout");
   const contamination = contaminationOverlap(
-    train.length ? train : cur,
+    train,
     holdout.length ? holdout : [{ id: "empty", text: "zebra quartz sentinel", source: "eval-holdout" }],
   );
 
